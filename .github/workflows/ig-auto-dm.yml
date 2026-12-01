@@ -1,0 +1,59 @@
+name: Korea IG Auto-DM
+
+# نفس محرك Cloudflare Worker، يعمل هنا مجاناً كل 5 دقائق — بدون Cloudflare.
+# فعّله بإضافة الأسرار في: Settings → Secrets and variables → Actions
+#   IG_ACCESS_TOKEN (Secret) — توكن Meta الدائم
+#   IG_USER_ID      (Secret) — رقم حساب إنستغرام التجاري
+#   OWN_USERNAME    (Variable) — اسم مستخدمك بدون @
+#   SHEET_CSV_URL   (Variable — اختياري) — رابط CSV المنشور من Google Sheets
+# بدون IG_ACCESS_TOKEN يخرج التشغيل بنجاح دون فعل شيء (configured: false).
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "محاكاة جافة (بدون إرسال فعلي)"
+        type: boolean
+        default: true
+      max:
+        description: "أقصى عدد رسائل في هذا التشغيل (0 = الافتراضي 5)"
+        type: number
+        default: 0
+
+permissions:
+  contents: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run sweep
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          OWN_USERNAME: ${{ vars.OWN_USERNAME }}
+          SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
+          MEDIA_TYPES: ${{ vars.MEDIA_TYPES }}
+          MAX_SENDS_PER_RUN: ${{ vars.MAX_SENDS_PER_RUN }}
+          MAX_DMS_PER_HOUR: ${{ vars.MAX_DMS_PER_HOUR }}
+          MAX_MEDIA_TO_SCAN: ${{ vars.MAX_MEDIA_TO_SCAN }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry"; fi
+          if [ "${{ inputs.max }}" != "0" ] && [ -n "${{ inputs.max }}" ]; then ARGS="$ARGS --max=${{ inputs.max }}"; fi
+          node sweep.mjs $ARGS
+      - name: Save state
+        if: inputs.dry_run != true
+        run: |
+          git config user.name "korea-ig-auto-dm"
+          git config user.email "korea-ig-auto-dm@users.noreply.github.com"
+          git add state/state.json || true
+          git diff --cached --quiet || git commit -m "state: update processed comments [skip ci]"
+          git push || echo "nothing to push"
