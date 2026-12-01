@@ -2,7 +2,7 @@
 
 **رد تلقائي على تعليقات إنستغرام + رسائل DM — يعمل 24/7 حتى وجهازك مغلق — $0 شهرياً للأبد.**
 
-مبني على **Meta Official Instagram Graph API v21.0** + **Cloudflare Workers (الخطة المجانية)**. لا يطلب كلمة مرور حسابك أبداً، ولا يستخدم أي أداة أتمتة مخالفة.
+مبني على **Meta Official Instagram Graph API v21.0**. يعمل 24/7 بطريقتين مجانيتين — **Cloudflare Workers** أو **GitHub Actions** (كل 5 دقائق) — اختر ما يناسبك. لا يطلب كلمة مرور حسابك أبداً، ولا يستخدم أي أداة أتمتة مخالفة.
 
 > تطوير وتحسين لمشروع [Sysy IG Auto-DM](https://github.com/ahmed-sysy/sysy-ig-auto-dm) (شكراً لصاحبه) — أُضيفت له في v2.0: الويبهوك الفوري، لوحة تحكم عربية، الرد على DM الواردة، والعمل على المنشورات والريلز معاً.
 
@@ -44,7 +44,9 @@
 ## 🗂️ هيكل المستودع
 
 ```
-├── worker.js               # كود الـ Worker الكامل (602 سطر)
+├── worker.js               # كود الـ Worker الكامل (602 سطر) — طريقة Cloudflare
+├── sweep.mjs       # نفس المحرك لـ GitHub Actions (يعمل كل 5 دقائق)
+├── .github/workflows/ig-auto-dm.yml  # التشغيل المجدول المجاني على GitHub
 ├── wrangler.jsonc          # إعدادات Cloudflare + Cron كل 5 دقائق + KV
 ├── ig_rules_template.csv   # قالب قواعد جاهز (3 قواعد عربية)
 ├── SETUP_AR.md        # الدليل العربي الكامل خطوة بخطوة
@@ -67,7 +69,15 @@
 
 الدليل الكامل خطوة بخطوة مع الصور: **[SETUP_AR.md](SETUP_AR.md)**
 
+### الطريقة الأولى: GitHub Actions (الأسهل — بدون Cloudflare)
+
 1. **تطبيق Meta:** أنشئ تطبيقاً في [Meta for Developers](https://developers.facebook.com) — Use Case: `Manage messaging & content on Instagram` — وأنشئ **Permanent System-User Access Token** بصلاحيات `instagram_business_basic` + `instagram_business_manage_comments` + `instagram_business_manage_messages`. احتفظ بـ `IG_USER_ID` واسم المستخدم.
+2. **الأسرار:** في هذا المستودع ← **Settings → Secrets and variables → Actions** ← أضف: `IG_ACCESS_TOKEN` (Secret) + `IG_USER_ID` (Secret) + `OWN_USERNAME` (Variable) + `SHEET_CSV_URL` (Variable — اختياري).
+3. **التشغيل:** افتح تبويب **Actions** ← اختر `Korea IG Auto-DM` ← **Run workflow** ← فعّل `dry_run` أولاً للتجربة. بعدها يعمل تلقائياً كل 5 دقائق، والحالة تُحفظ في `state/state.json`.
+
+### الطريقة الثانية: Cloudflare Workers (مع لوحة تحكم + Webhook فوري)
+
+1. **تطبيق Meta:** كما في الطريقة الأولى.
 2. **القواعد:** استورد `ig_rules_template.csv` في Google Sheets ← File → Share → Publish to web ← CSV ← انسخ `SHEET_CSV_URL` (أو اتركه فارغاً واستعمل لوحة التحكم).
 3. **Cloudflare:** أنشئ KV باسم `ig_auto_dm_state`، وWorker باسم `korea-ig-auto-dm` والصق `worker.js`، واربط `STATE_KV`، وأضف المتغيرات والأسرار، وأضف Cron `*/5 * * * *`.
 4. **الاختبار:** افتح `/status?secret=...` ثم `/run?dry=1&secret=...` ثم `/run?max=1&secret=...`.

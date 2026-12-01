@@ -35,6 +35,16 @@
 
 **بديل بدون Sheets:** اترك `SHEET_CSV_URL` فارغاً، وبعد النشر افتح اللوحة `/dashboard` واحفظ قواعدك من المتصفح مباشرة (تُحفظ في KV).
 
+## 3-أ) النشر بـ GitHub Actions (الأسهل — لا يحتاج Cloudflare)
+
+1. في هذا المستودع على GitHub افتح **Settings → Secrets and variables → Actions**:
+   - اضغط **New repository secret** وأضف `IG_ACCESS_TOKEN` = التوكن الدائم من الخطوة 1.
+   - أضف `IG_USER_ID` = رقم حساب إنستغرام التجاري.
+   - اضغط تبويب **Variables** وأضف `OWN_USERNAME` = اسم مستخدمك بدون @، و`SHEET_CSV_URL` = رابط CSV (اختياري).
+2. افتح تبويب **Actions** ← اختر `Korea IG Auto-DM` ← **Run workflow** ← اترك `dry_run` مفعّلاً ← **Run workflow**. افتح التشغيل واقرأ السجل: يجب أن ترى `sentThisRun` والقواعد النشطة دون أي إرسال فعلي.
+3. أعد التشغيل مع إلغاء `dry_run` للاختبار الحقيقي (أو علّق بكلمة مفتاحية من حساب آخر وانتظر 5 دقائق).
+4. من الآن يعمل تلقائياً كل 5 دقائق، وتُحفظ الحالة في `state/state.json` داخل المستودع.
+
 ## 3) النشر على Cloudflare (5 دقائق)
 
 1. افتح [dash.cloudflare.com](https://dash.cloudflare.com) ← **Workers & Pages ← Create ← Create Worker** وسمّه `korea-ig-auto-dm`.
